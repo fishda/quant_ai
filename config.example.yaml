@@ -1,0 +1,12 @@
+symbol: 510300.SS
+start_date: "2018-01-01"
+end_date: "2024-12-31"
+initial_cash: 100000
+short_window: 20
+long_window: 60
+fee_rate: 0.0005
+
+ui:
+  default_positions:
+    "512690.SS": 1000
+    "510300.SS": 500
