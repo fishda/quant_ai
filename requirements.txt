@@ -18,3 +18,7 @@ pytest
 finshare
 streamlit
 plotly
+
+# Claude API & Agent SDK
+anthropic
+claude-agent-sdk

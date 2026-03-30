@@ -62,4 +62,36 @@ htmlcov/
 .DS_Store
 Thumbs.db
 
-NUL
+# 临时文件
+*.log
+websocket.log
+*.log.*
+streamlit_manual.log
+
+# 识别码文件
+*.jsonl
+ai_signal_history.json
+trade_history.json
+audit_events.jsonl
+
+# IDE 配置
+.DS_Store
+.idea/
+
+# 测试文件（已在 tests/ 目录）
+test_*.py
+*_test.py
+
+# Demo 和示例文件（已清理）
+demo_*.py
+example_*.py
+quick_start.py
+launch_web.py
+app_simple.py
+
+# 报表文件（已整理到 outputs/）
+*_report.md
+*_report_*.md
+equity_curve.csv
+*.xlsx
+*.pdf

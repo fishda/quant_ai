@@ -1,13 +1,13 @@
-# Quant AI Self-Use Starter
+# Quant AI 自用量化交易系统
 
-Minimal self-use quant trading starter: data → SMA strategy → backtest → grid search → walk-forward OOS validation.
+极简自用量化交易系统：数据 → SMA策略 → 回测 → 网格搜索 → Walk-forward OOS验证。
 
-## Quick start
+## 快速开始
 
 ```bash
 cd quant_ai
 python -m venv .venv
-source .venv/Scripts/activate
+.venv\Scripts\activate
 pip install -r requirements.txt
 python run_backtest.py --symbol 510300.SS --start 2018-01-01 --end 2024-12-31 --price-source auto --report-output outputs/backtest_report.md
 python plot_equity.py --input outputs/equity_curve.csv --output outputs/equity_drawdown.png
@@ -15,14 +15,14 @@ python grid_search.py --symbol 510300.SS --price-source auto --short-list 10,20,
   --train-objective sharpe_minus_turnover --turnover-penalty 0.5
 ```
 
-## Walk-forward (rolling train / OOS test)
+## Walk-forward（滚动训练 / OOS测试）
 
-Each fold: grid-search `(short, long)` on the in-sample window, then backtest the next `test-days` out-of-sample. Signals use the **full** train+test window so SMAs are warmed up on train data before OOS.
+每个分组：在样本内窗口上进行网格搜索(short, long)，然后在接下来的`test-days`个样本外日期上进行回测。信号使用**完整**的训练+测试窗口，因此SMAs在OOS之前先用训练数据进行预热。
 
-- **Train objective (anti-overfitting default):** `--train-objective sharpe_minus_turnover` maximizes `Sharpe − λ × mean_daily_turnover` (λ = `--turnover-penalty`, default `0.5`). Use `--train-objective sharpe` for raw Sharpe only.
-- **Per-fold risk:** `--max-drawdown-stop` applies inside each fold’s backtest (same engine as `run_backtest.py`).
-- **Global OOS risk:** `--chained-drawdown-stop` applies after all OOS days are stitched: once **chained** equity drawdown from its running peak exceeds the threshold, returns are set to zero for the rest of the sample (cash flat).
-- Default step = `test-days` (non-overlapping OOS segments). Use `--step-days` only if you know why (overlapping or skipping bars changes interpretation).
+- **训练目标（抗过拟合默认）：** `--train-objective sharpe_minus_turnover` 最大化 `夏普比率 − λ × 日均换手率` (λ = `--turnover-penalty`，默认 `0.5`)。如需原始夏普比率，使用 `--train-objective sharpe`。
+- **每组风险控制：** `--max-drawdown-stop` 应用于每个分组的回测内（与 `run_backtest.py` 相同引擎）。
+- **全局OOS风险控制：** `--chained-drawdown-stop` 在所有OOS日期拼接后应用：一旦**累计**权益回撤超过阈值，剩余样本的收益设为零（转为持币观望）。
+- 默认步长 = `test-days`（非重叠OOS段）。仅在你知道原因时才使用 `--step-days`（重叠或跳过K线会改变解释）。
 
 ```bash
 python walk_forward.py --symbol 510300.SS --start 2015-01-01 --end 2024-12-31 \
@@ -33,13 +33,13 @@ python walk_forward.py --symbol 510300.SS --start 2015-01-01 --end 2024-12-31 \
   --chained-drawdown-stop 0.25
 ```
 
-Outputs:
+输出：
 
-- `outputs/walk_forward_folds.csv` — per-fold picked params and train/OOS stats
-- `outputs/walk_forward_oos_curve.csv` — all OOS bars; `chained_equity` compounds `strategy_ret_after_chained_stop` when `--chained-drawdown-stop` is set, otherwise raw OOS returns
-- `outputs/walk_forward_summary.md` — chained OOS vs buy-and-hold on the same OOS dates
+- `outputs/walk_forward_folds.csv` — 每组选中的参数和训练/OOS统计
+- `outputs/walk_forward_oos_curve.csv` — 所有OOS K线；设置了 `--chained-drawdown-stop` 时 `累计权益` 会累加 `策略收益_after_chained_stop`，否则为原始OOS收益
+- `outputs/walk_forward_summary.md` — 同一OOS日期上的累计OOS与买入持有策略对比
 
-Plot chained OOS curve:
+绘制累计OOS曲线：
 
 ```bash
 python plot_equity.py --input outputs/walk_forward_oos_curve.csv \
@@ -47,13 +47,13 @@ python plot_equity.py --input outputs/walk_forward_oos_curve.csv \
   --output outputs/walk_forward_equity.png
 ```
 
-## Risk control
+## 风险控制
 
 ```bash
 python run_backtest.py --symbol 510300.SS --price-source auto --max-drawdown-stop 0.15
 ```
 
-### Walk-forward + Sentiment
+### Walk-forward + 情绪因子
 
 ```bash
 python walk_forward.py --symbol 510300.SS --start 2015-01-01 --end 2024-12-31 \
@@ -63,20 +63,20 @@ python walk_forward.py --symbol 510300.SS --start 2015-01-01 --end 2024-12-31 \
   --sentiment-window 3 --sentiment-threshold 0.0
 ```
 
-## Outputs (single backtest)
+## 输出（单次回测）
 
-- `outputs/equity_curve.csv` — strategy + benchmark
-- `outputs/equity_drawdown.png` — optional chart
-- `outputs/backtest_report.md` — markdown metrics
+- `outputs/equity_curve.csv` — 策略收益 + 基准
+- `outputs/equity_drawdown.png` — 可选图表
+- `outputs/backtest_report.md` — markdown格式指标报告
 
-## AI Sentiment Filter (optional)
+## AI情绪过滤器（可选）
 
-Prepare a daily sentiment CSV with columns:
+准备每日情绪CSV，包含以下列：
 
-- `date`: trading date (YYYY-MM-DD)
-- `sentiment_score`: float score (positive = bullish)
+- `date`: 交易日期（YYYY-MM-DD）
+- `sentiment_score`: 浮点分数（正数 = 看涨）
 
-Enable sentiment filtering:
+启用情绪过滤：
 
 ```bash
 python run_backtest.py --symbol 510300.SS --price-source auto \
@@ -84,23 +84,23 @@ python run_backtest.py --symbol 510300.SS --price-source auto \
   --sentiment-window 5 --sentiment-threshold 0.0
 ```
 
-## Realtime News -> Sentiment CSV
+## 实时新闻 → 情绪CSV
 
-1) Set OpenAI-compatible env vars:
+1) 设置兼容OpenAI的环境变量：
 
 ```bash
-set OPENAI_API_KEY=your_key
+set OPENAI_API_KEY=your_api_key
 set OPENAI_BASE_URL=https://api.openai.com/v1
 set OPENAI_MODEL=gpt-4o-mini
 ```
 
-2) Fetch latest news and build daily sentiment:
+2) 获取最新新闻并生成每日情绪：
 
 ```bash
 python build_realtime_sentiment.py --query "沪深300 OR 510300 OR A股" --limit 80
 ```
 
-3) Use generated factor in backtest:
+3) 在回测中使用生成的情绪因子：
 
 ```bash
 python run_backtest.py --symbol 510300.SS --price-source auto \
@@ -108,19 +108,19 @@ python run_backtest.py --symbol 510300.SS --price-source auto \
   --sentiment-window 3 --sentiment-threshold 0.0
 ```
 
-## Price Source Resilience
+## 价格源容灾
 
-- `--price-source auto`: `yfinance` fail -> auto fallback to `akshare`
-- `--price-source yfinance`: force Yahoo only
-- `--price-source akshare`: force AKShare only (recommended for A-share stability)
+- `--price-source auto`: yfinance失败 → 自动降级到akshare
+- `--price-source yfinance`: 强制仅使用Yahoo
+- `--price-source akshare`: 强制仅使用AKShare（推荐A股稳定性）
 
-## Realtime Scheduler (News -> Sentiment -> Optional Backtest)
+## 实时调度器（新闻 → 情绪 → 可选回测）
 
-一次循环：抓新闻、打分、更新日度情绪 CSV，然后可选回测一次：
+一次循环：抓新闻、打分、更新日度情绪CSV，然后可选回测一次：
 
 ```bash
 cd quant_ai
-set OPENAI_API_KEY=your_key
+set OPENAI_API_KEY=your_api_key
 python scheduler.py --run-backtest \
   --symbol 510300.SS --price-source auto \
   --news-limit 80 --lookback-days 2 \
@@ -128,7 +128,7 @@ python scheduler.py --run-backtest \
   --raw-news-csv outputs/realtime_news_scored.csv
 ```
 
-循环模式（每 `--interval-sec` 秒跑一次；生产里建议改成每天或收盘后跑）：
+循环模式（每隔 `--interval-sec` 秒运行一次；生产环境建议改为每天或收盘后运行）：
 
 ```bash
 python scheduler.py --loop --interval-sec 1800 \

@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(ls -la *.py)",
+      "Bash(ls:*)",
+      "WebSearch",
+      "WebFetch(domain:docs.anthropic.com)",
+      "Skill(claude-api)",
+      "Bash(.venv/Scripts/pip install:*)",
+      "Bash(.venv/Scripts/python -m pip install anthropic claude-agent-sdk)",
+      "Bash(.venv/Scripts/python.exe -c \"import streamlit; print\\(''Streamlit version:'', streamlit.__version__\\)\")",
+      "Bash(.venv/Scripts/python.exe app.py)",
+      "Bash(.venv/Scripts/python.exe app.py --server.port 8503 --server.address 127.0.0.1)",
+      "Bash(timeout /t 5 /nobreak)",
+      "Bash(netstat -ano)",
+      "Bash(findstr \"8503\")"
+    ]
+  }
+}
