@@ -13,7 +13,22 @@
       "Bash(.venv/Scripts/python.exe app.py --server.port 8503 --server.address 127.0.0.1)",
       "Bash(timeout /t 5 /nobreak)",
       "Bash(netstat -ano)",
-      "Bash(findstr \"8503\")"
+      "Bash(findstr \"8503\")",
+      "Bash(.venv/Scripts/python.exe -m pytest tests/ -v --tb=short)",
+      "Bash(.venv/Scripts/pip.exe install:*)",
+      "Bash(.venv/Scripts/python.exe -m pip install scikit-learn)",
+      "Bash(.venv/Scripts/python.exe -m pip install tensorflow)",
+      "Bash(.venv/Scripts/python.exe -m pytest tests/test_lstm_signal.py -v)",
+      "Bash(.venv/Scripts/python.exe -m pytest tests/test_execution.py -v)",
+      "Bash(.venv/Scripts/python.exe -m pytest tests/test_broker_api.py -v)",
+      "Bash(.venv/Scripts/python.exe -m pytest tests/ -v)",
+      "Bash(.venv/Scripts/python.exe -m pytest tests/test_*.py --ignore=tests/test_data_fetch_csv_offline.py --ignore=tests/test_strategy.py --ignore=tests/finshare_page_smoke_test.py -v)",
+      "Bash(.venv/Scripts/python.exe -m pytest tests/test_lstm_signal.py tests/test_execution.py tests/test_broker_api.py tests/test_backtest.py tests/test_realtime_quote_normalize.py tests/test_sentiment_quick.py -v)",
+      "Bash(.venv/Scripts/python.exe -c \"from src.strategy import sma_crossover_signals; print\\(''Import OK''\\)\")",
+      "Bash(.venv/Scripts/python.exe -c \"from src.strategy.sma import sma_crossover_signals; print\\(''Import OK''\\)\")",
+      "Bash(python -m pytest tests/ -v)",
+      "Bash(pip install:*)",
+      "Bash(.venv/Scripts/python.exe -c \"import sklearn; print\\(sklearn.__version__\\)\")"
     ]
   }
 }

@@ -11,7 +11,7 @@ from uuid import uuid4
 
 from src.backtest_optimized import run_backtest_fast, summarize_metrics_fast
 from src.data_fetch import get_price_data
-from src.strategy import sma_crossover_signals
+from src.strategy.sma import sma_crossover_signals
 
 from services.audit_service import append_audit_event
 

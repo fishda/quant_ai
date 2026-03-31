@@ -22,7 +22,7 @@ import pandas as pd
 
 from src.realtime_data import RealtimeDataFeed, LiveTrader, get_realtime_quote
 from src.risk_manager import PortfolioRiskManager
-from src.strategy import sma_crossover_signals
+from src.strategy.sma import sma_crossover_signals
 from src.strategy_multifactor import multi_factor_strategy
 from src.backtest_optimized import run_backtest_fast, summarize_metrics_fast
 from src.data_fetch import get_price_data

@@ -10,7 +10,7 @@ from src.backtest_optimized import run_backtest_fast, summarize_metrics_fast
 from src.data_fetch import get_price_data
 from src.report import write_markdown_report
 from src.sentiment import load_sentiment_series
-from src.strategy import sma_crossover_signals, sma_crossover_with_sentiment_signals
+from src.strategy.sma import sma_crossover_signals, sma_crossover_with_sentiment_signals
 
 
 def parse_args() -> argparse.Namespace:

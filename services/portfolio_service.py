@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -46,6 +47,14 @@ def _load_positions() -> dict[str, float]:
         return DEFAULT_POSITIONS
 
 
+def _fetch_quote(symbol: str) -> tuple[str, dict | None, int]:
+    """Fetch single quote with latency tracking."""
+    fetch_start = time.perf_counter()
+    quote = get_realtime_quote(symbol)
+    latency = int((time.perf_counter() - fetch_start) * 1000)
+    return symbol, quote, latency
+
+
 def get_dashboard_snapshot() -> dict[str, Any]:
     """Build dashboard metrics from realtime quotes and current positions."""
     positions = _load_positions()
@@ -55,31 +64,34 @@ def get_dashboard_snapshot() -> dict[str, Any]:
     total_day_pnl = 0.0
     stale_count = 0
 
-    for symbol, qty in positions.items():
-        fetch_start = time.perf_counter()
-        quote = get_realtime_quote(symbol)
-        latency = int((time.perf_counter() - fetch_start) * 1000)
-        latencies.append(latency)
-        if not quote or "close" not in quote:
-            stale_count += 1
-            continue
-        price = float(quote["close"])
-        change_pct = float(quote.get("change_pct", 0.0)) / 100.0
-        market_value = qty * price
-        day_pnl = market_value * change_pct
-        total_value += market_value
-        total_day_pnl += day_pnl
-        rows.append(
-            {
-                "标的": symbol,
-                "名称": _NAME_MAP.get(symbol, symbol),
-                "持仓": int(qty),
-                "现价": round(price, 4),
-                "市值": round(market_value, 2),
-                "盈亏": f"{change_pct:+.2%}",
-                "日内PnL": round(day_pnl, 2),
-            }
-        )
+    #Parallel fetch all quotes
+    symbols = list(positions.keys())
+    with ThreadPoolExecutor(max_workers=len(symbols)) as executor:
+        futures = {executor.submit(_fetch_quote, sym): sym for sym in symbols}
+        for future in as_completed(futures):
+            symbol, quote, latency = future.result()
+            latencies.append(latency)
+            if not quote or "close" not in quote:
+                stale_count += 1
+                continue
+            price = float(quote["close"])
+            change_pct = float(quote.get("change_pct", 0.0)) / 100.0
+            qty = positions[symbol]
+            market_value = qty * price
+            day_pnl = market_value * change_pct
+            total_value += market_value
+            total_day_pnl += day_pnl
+            rows.append(
+                {
+                    "标的": symbol,
+                    "名称": _NAME_MAP.get(symbol, symbol),
+                    "持仓": int(qty),
+                    "现价": round(price, 4),
+                    "市值": round(market_value, 2),
+                    "盈亏": f"{change_pct:+.2%}",
+                    "日内PnL": round(day_pnl, 2),
+                }
+            )
 
     for row in rows:
         if total_value > 0:

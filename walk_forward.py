@@ -7,7 +7,7 @@ import pandas as pd
 
 from src.backtest import apply_chained_drawdown_stop, buy_and_hold_equity, run_backtest, summarize_metrics
 from src.data_fetch import get_price_data
-from src.strategy import sma_crossover_signals, sma_crossover_with_sentiment_signals
+from src.strategy.sma import sma_crossover_signals, sma_crossover_with_sentiment_signals
 
 
 def parse_int_list(text: str) -> list[int]:

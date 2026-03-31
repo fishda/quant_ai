@@ -6,7 +6,7 @@ import pandas as pd
 
 from src.backtest import run_backtest
 from src.data_fetch import get_price_data
-from src.strategy import sma_crossover_signals
+from src.strategy.sma import sma_crossover_signals
 
 
 def test_get_price_data_from_csv_and_backtest(tmp_path: Path):

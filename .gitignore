@@ -50,9 +50,8 @@ outputs/
 
 # 测试覆盖率
 htmlcov/
-.coverage
-.pytest_cache/
-.tox/
+coverage/
+report/
 
 # Jupyter
 .ipynb_checkpoints/
