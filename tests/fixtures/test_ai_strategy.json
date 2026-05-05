@@ -1,0 +1,72 @@
+{
+  "scores": [
+    {
+      "symbol": "STOCK_1",
+      "name": "STOCK_1",
+      "total_score": 58.55,
+      "factor_scores": {
+        "pe_score": 0.5,
+        "roe_score": 0.5,
+        "growth_score": 0.5,
+        "profit_score": 0.5,
+        "volume_change": 2.0984815067653906,
+        "price_momentum": 0.0,
+        "volatility": 0.0
+      },
+      "rank": 1,
+      "prediction": "谨慎推荐",
+      "confidence": 0.59
+    },
+    {
+      "symbol": "STOCK_3",
+      "name": "STOCK_3",
+      "total_score": 41.33,
+      "factor_scores": {
+        "pe_score": 0.5,
+        "roe_score": 1.0,
+        "growth_score": 1.0,
+        "profit_score": 1.0,
+        "volume_change": -0.6070860432370717,
+        "price_momentum": 0.0,
+        "volatility": 0.0
+      },
+      "rank": 2,
+      "prediction": "观望",
+      "confidence": 0.41
+    },
+    {
+      "symbol": "STOCK_0",
+      "name": "STOCK_0",
+      "total_score": 35.71,
+      "factor_scores": {
+        "pe_score": 1.0,
+        "roe_score": 0.5,
+        "growth_score": 0.5,
+        "profit_score": 0.5,
+        "volume_change": 0.0,
+        "price_momentum": 0.0,
+        "volatility": 0.0
+      },
+      "rank": 3,
+      "prediction": "观望",
+      "confidence": 0.36
+    },
+    {
+      "symbol": "STOCK_2",
+      "name": "STOCK_2",
+      "total_score": 5.31,
+      "factor_scores": {
+        "pe_score": 0.0,
+        "roe_score": 0.5,
+        "growth_score": 0.0,
+        "profit_score": 0.0,
+        "volume_change": -0.1281670316583824,
+        "price_momentum": 0.0,
+        "volatility": 0.0
+      },
+      "rank": 4,
+      "prediction": "观望",
+      "confidence": 0.05
+    }
+  ]
+}

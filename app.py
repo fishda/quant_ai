@@ -8,8 +8,15 @@ from pages.backtest_lab import render_backtest_page
 from pages.dashboard import render_dashboard_page
 from pages.execution import render_execution_page
 from pages.market_data import render_market_data_page
+from pages.money_management import render_money_management_page
 from pages.ops_audit import render_ops_audit_page
+from pages.portfolio import render_portfolio_page
 from pages.risk_center import render_risk_center_page
+from pages.risk_control import render_risk_control_page
+from pages.stock_picker import render_stock_picker_page
+from pages.strategy_market import render_strategy_market_page
+from pages.strategy_wizard import render_strategy_wizard_page
+from pages.performance_analysis import render_performance_analysis_page
 from state.session_state import init_session_state
 
 try:
@@ -96,7 +103,7 @@ def _render_header() -> list:
             help="影响行情/风控/AI/总览页的默认自动刷新间隔。",
         )
         st.session_state["refresh_profile"] = refresh_profile
-    return st.tabs(["🏠 总览", "📈 行情质量", "🔍 研究回测", "🧠 AI决策", "⚖️ 风控中心", "🤖 执行交易", "🛠️ 系统审计"])
+    return st.tabs(["🏠 总览", "🎯 智能选股", "📚 战法超市", "🧙 向导", "📊 组合优化", "💰 资金管理", "🛡️ 风控引擎", "📊 绩效分析", "📈 行情质量", "🔍 研究回测", "🧠 AI决策", "⚖️ 风控中心", "🤖 执行交易", "🛠️ 系统审计"])
 
 
 def main() -> None:
@@ -109,16 +116,30 @@ def main() -> None:
     with tabs[0]:
         render_dashboard_page()
     with tabs[1]:
-        render_market_data_page(websocket_available=WEBSOCKET_AVAILABLE)
+        render_stock_picker_page()
     with tabs[2]:
-        render_backtest_page()
+        render_strategy_market_page()
     with tabs[3]:
-        render_ai_decision_page()
+        render_strategy_wizard_page()
     with tabs[4]:
-        render_risk_center_page()
+        render_portfolio_page()
     with tabs[5]:
-        render_execution_page()
+        render_money_management_page()
     with tabs[6]:
+        render_risk_control_page()
+    with tabs[7]:
+        render_performance_analysis_page()
+    with tabs[8]:
+        render_market_data_page(websocket_available=WEBSOCKET_AVAILABLE)
+    with tabs[9]:
+        render_backtest_page()
+    with tabs[10]:
+        render_ai_decision_page()
+    with tabs[11]:
+        render_risk_center_page()
+    with tabs[12]:
+        render_execution_page()
+    with tabs[13]:
         render_ops_audit_page()
 
     st.markdown("---")

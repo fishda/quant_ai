@@ -32,6 +32,14 @@ except ImportError:
     FINSHARE_AVAILABLE = False
     print("[DataAdapter] finshare not available, install with: pip install finshare")
 
+# 尝试导入tushare
+try:
+    import tushare as ts
+    TUSHARE_AVAILABLE = True
+except ImportError:
+    TUSHARE_AVAILABLE = False
+    print("[DataAdapter] tushare not available, install with: pip install tushare")
+
 # 导入Redis缓存
 try:
     from src.redis_cache import RedisCache, is_redis_available
@@ -94,10 +102,11 @@ class MultiSourceDataAdapter:
     """多数据源适配器
     
     支持的数据源（按优先级排序）：
-    1. finshare - 首选（本项目当前主要依赖）
-    2. akshare - 备用
-    3. yfinance - 备用，支持国际数据
-    4. cache - 最终备用，使用缓存数据
+    1. tushare - 首选（收费数据源，数据质量高）
+    2. finshare - 备用（免费数据源）
+    3. akshare - 备用
+    4. yfinance - 备用，支持国际数据
+    5. cache - 最终备用，使用缓存数据
     
     自动降级逻辑：
     - 首选源失败3次后切换到备用
@@ -105,19 +114,35 @@ class MultiSourceDataAdapter:
     - 缓存也没有则返回None
     """
     
+    # Tushare token（用户提供的）
+    TUSHARE_TOKEN = "b8adbac1486acdd394edc7fff395f294d32cefabf1a44fd6185193a1"
+    
     def __init__(self, cache_dir: str = "data_cache"):
         self.cache_dir = cache_dir
+        self._ts_pro = None  # Tushare Pro API client
+        
+        # 初始化Tushare
+        if TUSHARE_AVAILABLE:
+            try:
+                ts.set_token(self.TUSHARE_TOKEN)
+                self._ts_pro = ts.pro_api()
+                print("[DataAdapter] Tushare initialized successfully")
+            except Exception as e:
+                print(f"[DataAdapter] Tushare init error: {e}")
+                self._ts_pro = None
         
         # 数据源优先级
-        # 由于部分国内网络/环境下 `yfinance/akshare` 可能无法拉取，这里在 finshare 可用时只保留：
-        # cache -> finshare（先用缓存保证刷新速度，再异步/限时更新）
-        if FINSHARE_AVAILABLE:
-            self.sources = ['cache', 'finshare']
+        # tushare作为首选（数据质量高），然后是finshare/akshare，最后是缓存
+        if TUSHARE_AVAILABLE and self._ts_pro is not None:
+            self.sources = ['tushare', 'finshare', 'akshare', 'cache']
+        elif FINSHARE_AVAILABLE:
+            self.sources = ['finshare', 'akshare', 'cache']
         else:
             self.sources = ['akshare', 'yfinance', 'cache']
         
         # 数据源状态监控
         self.source_status: Dict[str, DataSourceStatus] = {
+            'tushare': DataSourceStatus(name='tushare', is_available=TUSHARE_AVAILABLE and self._ts_pro is not None),
             'finshare': DataSourceStatus(name='finshare', is_available=FINSHARE_AVAILABLE),
             'akshare': DataSourceStatus(name='akshare', is_available=True),
             'yfinance': DataSourceStatus(name='yfinance', is_available=YFINANCE_AVAILABLE),
@@ -221,7 +246,9 @@ class MultiSourceDataAdapter:
     
     def _fetch_from_source(self, source: str, symbol: str, code: str) -> Optional[pd.DataFrame]:
         """从指定数据源获取数据"""
-        if source == 'akshare':
+        if source == 'tushare':
+            return self._fetch_from_tushare(symbol, code)
+        elif source == 'akshare':
             return self._fetch_from_akshare(symbol, code)
         elif source == 'finshare':
             return self._fetch_from_finshare(symbol, code)
@@ -231,6 +258,60 @@ class MultiSourceDataAdapter:
             return self._fetch_from_cache(symbol, code)
         else:
             raise ValueError(f"Unknown source: {source}")
+
+    def _fetch_from_tushare(self, symbol: str, code: str) -> Optional[pd.DataFrame]:
+        """从 tushare 获取数据"""
+        if not TUSHARE_AVAILABLE or self._ts_pro is None:
+            raise RuntimeError("tushare not available")
+
+        try:
+            # 判断市场：上交所.SS，深交所.SZ
+            if symbol.endswith(".SS"):
+                ts_code = f"{code}.SH"  # 上海
+            elif symbol.endswith(".SZ"):
+                ts_code = f"{code}.SZ"  # 深圳
+            else:
+                ts_code = f"{code}.SH"  # 默认上海
+
+            # 获取日线数据
+            start_date = (datetime.now() - timedelta(days=30)).strftime("%Y%m%d")
+            end_date = datetime.now().strftime("%Y%m%d")
+
+            df = self._ts_pro.daily(
+                ts_code=ts_code,
+                start_date=start_date,
+                end_date=end_date
+            )
+
+            if df is None or df.empty:
+                return None
+
+            # 转换列名
+            df = df.rename(columns={
+                'trade_date': 'Date',
+                'open': '开盘',
+                'high': '最高',
+                'low': '最低',
+                'close': '收盘',
+                'vol': '成交量',
+                'amount': '成交额'
+            })
+
+            # 转换日期格式
+            df['Date'] = pd.to_datetime(df['Date'], errors='coerce')
+            df = df.sort_values('Date')
+            df = df.set_index('Date')
+
+            # 确保数值类型
+            for col in ['开盘', '最高', '最低', '收盘', '成交量']:
+                if col in df.columns:
+                    df[col] = pd.to_numeric(df[col], errors='coerce')
+
+            print(f"[DataAdapter] Tushare fetched {len(df)} rows for {symbol}")
+            return df[['开盘', '最高', '最低', '收盘', '成交量']]
+
+        except Exception as e:
+            raise RuntimeError(f"tushare error: {e}")
 
     def _fetch_from_finshare(self, symbol: str, code: str) -> Optional[pd.DataFrame]:
         """从 finshare 获取最近几天历史K，用于实时轮询/快照。"""

@@ -106,115 +106,134 @@ def get_price_data(
     disable_proxy: bool = False,
 ) -> pd.DataFrame:
     """Get adjusted OHLCV with provider fallback and caching.
-    
+
     Args:
         symbol: 股票代码
         start: 开始日期 (YYYY-MM-DD)
         end: 结束日期 (YYYY-MM-DD)
         csv_path: 本地CSV文件路径（优先级最高）
-        source: 数据源（目前仅支持 auto/finshare；auto 等价 finshare）
+        source: 数据源：auto（多源自动降级）/ finshare / akshare / yfinance / tushare
         retries: 重试次数
         retry_sleep_sec: 重试间隔
         use_cache: 是否使用缓存（默认从config读取）
-    
+        disable_proxy: 是否禁用系统代理
+
     Returns:
         DataFrame with columns: Open, High, Low, Close, Volume
     """
-    # 检查是否使用缓存
     if use_cache is None:
         config = get_config()
         use_cache = config.data.cache_enabled
-    
-    # 尝试从缓存获取
-    if use_cache and csv_path is None:
-        cache = get_cache()
-        cached_df = cache.get(symbol=symbol, start=start, end=end, source=source)
-        if cached_df is not None:
-            return cached_df
-    
-    # 优先级说明：
-    # - 有 csv_path：直接从本地 CSV 读取（用于离线/容灾）
-    # - 没有 csv_path：按 provider 优先级尝试（避免某个 provider 缺依赖/失败导致整体中断）
+
     if csv_path is not None:
         return _try_load_price_csv(csv_path)
 
-    providers: list[str]
+    if use_cache:
+        cache = get_cache()
+        cached_df = cache.get(symbol=symbol, start=start, end=end, source=source)
+        if cached_df is not None and not cached_df.empty:
+            return cached_df
+
     if source == "auto":
-        # 当前项目：auto 等价于优先 finshare（因为其它 provider 在部分环境不可用）
-        providers = ["finshare"]
-    elif source == "finshare":
-        providers = ["finshare"]
-    elif source in ("yfinance", "akshare"):
-        raise ValueError("akshare/yfinance 已从数据源移除；请改用 finshare 或提供 csv_path。")
+        result = _fetch_with_multisource_fallback(symbol, start, end, retries, retry_sleep_sec, disable_proxy)
     else:
-        raise ValueError("source must be one of: auto, finshare")
+        result = _fetch_single_source(symbol, start, end, source, retries, retry_sleep_sec, disable_proxy)
 
-    errors: list[str] = []
-    result: pd.DataFrame | None = None
-
-    with _proxy_disabled(disable_proxy):
-        for p in providers:
-            if p == "yfinance":
-                # yfinance 可能偶发超时/返回空，这里做重试
-                for _ in range(max(1, retries)):
-                    try:
-                        df = yf.download(
-                            symbol,
-                            start=start,
-                            end=end,
-                            auto_adjust=True,
-                            progress=False,
-                            proxy=None,
-                        )
-                        if not df.empty:
-                            needed_cols = ["Open", "High", "Low", "Close", "Volume"]
-                            out = df[needed_cols].dropna().copy()
-                            out.index = pd.to_datetime(out.index)
-                            result = out
-                            break
-                        errors.append(f"yfinance empty for {symbol} [{start}, {end}]")
-                    except Exception as e:
-                        errors.append(f"yfinance error: {type(e).__name__}: {e}")
-                    sleep(retry_sleep_sec)
-                if result is not None:
-                    break
-            elif p == "akshare":
-                # akshare 也可能出现连接被远端关闭/偶发错误，这里同样做重试
-                for _ in range(max(1, retries)):
-                    try:
-                        # akshare：使用本地接口拉取 A 股 ETF/指数的日线
-                        out = _download_akshare(symbol, start, end)
-                        if not out.empty:
-                            result = out
-                            break
-                        errors.append(f"akshare empty for {symbol} [{start}, {end}]")
-                    except Exception as e:
-                        errors.append(f"akshare error: {type(e).__name__}: {e}")
-                    sleep(retry_sleep_sec)
-                if result is not None:
-                    break
-            elif p == "finshare":
-                for _ in range(max(1, retries)):
-                    try:
-                        out = _download_finshare(symbol, start, end)
-                        if not out.empty:
-                            result = out
-                            break
-                        errors.append(f"finshare empty for {symbol} [{start}, {end}]")
-                    except Exception as e:
-                        errors.append(f"finshare error: {type(e).__name__}: {e}")
-                    sleep(retry_sleep_sec)
-                if result is not None:
-                    break
-    
-    # 保存到缓存并返回
-    if result is not None:
+    if result is not None and not result.empty:
         if use_cache:
             cache = get_cache()
             cache.set(result, symbol=symbol, start=start, end=end, source=source)
         return result
-    
-    raise ValueError("All price providers failed. " + " | ".join(errors))
+
+    raise ValueError(f"All price providers failed for {symbol} [{start}, {end}]")
+
+
+def _fetch_with_multisource_fallback(
+    symbol: str,
+    start: str,
+    end: str,
+    retries: int,
+    retry_sleep_sec: float,
+    disable_proxy: bool,
+) -> pd.DataFrame | None:
+    """Multi-source fallback: try finshare -> akshare -> tushare -> yfinance in order."""
+    providers = ["finshare", "akshare", "tushare", "yfinance"]
+    errors: list[str] = []
+
+    for p in providers:
+        for attempt in range(max(1, retries)):
+            try:
+                result = _fetch_single_source(symbol, start, end, p, 1, retry_sleep_sec, disable_proxy)
+                if result is not None and not result.empty:
+                    return result
+                errors.append(f"{p} empty for {symbol} [{start}, {end}] (attempt {attempt + 1})")
+            except Exception as e:
+                errors.append(f"{p} error: {type(e).__name__}: {e} (attempt {attempt + 1})")
+            if attempt < retries - 1:
+                sleep(retry_sleep_sec)
+
+    print(f"[data_fetch] All providers failed: {' | '.join(errors)}")
+    return None
+
+
+def _fetch_single_source(
+    symbol: str,
+    start: str,
+    end: str,
+    source: str,
+    retries: int,
+    retry_sleep_sec: float,
+    disable_proxy: bool,
+) -> pd.DataFrame | None:
+    """Fetch from a single source with retries."""
+    result: pd.DataFrame | None = None
+
+    with _proxy_disabled(disable_proxy):
+        if source == "finshare":
+            for _ in range(max(1, retries)):
+                try:
+                    out = _download_finshare(symbol, start, end)
+                    if not out.empty:
+                        result = out
+                        break
+                except Exception as e:
+                    if _ is not None:
+                        pass
+                sleep(retry_sleep_sec)
+        elif source == "akshare":
+            for _ in range(max(1, retries)):
+                try:
+                    out = _download_akshare(symbol, start, end)
+                    if not out.empty:
+                        result = out
+                        break
+                except Exception:
+                    pass
+                sleep(retry_sleep_sec)
+        elif source == "tushare":
+            for _ in range(max(1, retries)):
+                try:
+                    out = _download_tushare(symbol, start, end)
+                    if not out.empty:
+                        result = out
+                        break
+                except Exception:
+                    pass
+                sleep(retry_sleep_sec)
+        elif source == "yfinance":
+            for _ in range(max(1, retries)):
+                try:
+                    out = _download_yfinance(symbol, start, end)
+                    if not out.empty:
+                        result = out
+                        break
+                except Exception:
+                    pass
+                sleep(retry_sleep_sec)
+        else:
+            raise ValueError(f"source must be one of: auto, finshare, akshare, tushare, yfinance")
+
+    return result
 
 
 def _download_akshare(symbol: str, start: str, end: str) -> pd.DataFrame:
@@ -260,6 +279,62 @@ def _download_akshare(symbol: str, start: str, end: str) -> pd.DataFrame:
     out = raw[["Date", "Open", "High", "Low", "Close", "Volume"]].copy()
     out = out.sort_values("Date").set_index("Date")
     return out.apply(pd.to_numeric, errors="coerce").dropna()
+
+
+def _download_yfinance(symbol: str, start: str, end: str) -> pd.DataFrame:
+    """Download price data from yfinance."""
+    yf_symbol = symbol
+    df = yf.download(
+        yf_symbol,
+        start=start,
+        end=end,
+        auto_adjust=True,
+        progress=False,
+        proxy=None,
+    )
+    if df is None or df.empty:
+        return pd.DataFrame()
+    needed_cols = ["Open", "High", "Low", "Close", "Volume"]
+    out = df[needed_cols].dropna().copy()
+    out.index = pd.to_datetime(out.index)
+    return out
+
+
+_TUSHARE_TOKEN = "b8adbac1486acdd394edc7fff395f294d32cefabf1a44fd6185193a1"
+
+
+def _download_tushare(symbol: str, start: str, end: str) -> pd.DataFrame:
+    """Download price data from tushare."""
+    import tushare as ts
+
+    ts.set_token(_TUSHARE_TOKEN)
+    pro = ts.pro_api()
+
+    code = symbol.split(".")[0]
+    exchange = ""
+    if symbol.endswith(".SS"):
+        exchange = "SH"
+    elif symbol.endswith(".SZ"):
+        exchange = "SZ"
+
+    try:
+        df = pro.daily(
+            ts_code=f"{code}.{exchange}" if exchange else code,
+            start_date=start.replace("-", ""),
+            end_date=end.replace("-", ""),
+        )
+        if df is None or df.empty:
+            return pd.DataFrame()
+
+        col_map = {"trade_date": "Date", "open": "Open", "close": "Close", "high": "High", "low": "Low", "vol": "Volume"}
+        df = df.rename(columns=col_map)
+        df["Date"] = pd.to_datetime(df["Date"])
+        needed = ["Date", "Open", "High", "Low", "Close", "Volume"]
+        out = df[needed].copy()
+        out = out.sort_values("Date").set_index("Date")
+        return out.apply(pd.to_numeric, errors="coerce").dropna()
+    except Exception:
+        return pd.DataFrame()
 
 
 def _to_finshare_symbol(symbol: str) -> str:

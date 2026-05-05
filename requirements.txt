@@ -16,6 +16,7 @@ python-socketio
 redis
 pytest
 finshare
+tushare
 streamlit
 plotly
 

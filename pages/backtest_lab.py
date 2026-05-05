@@ -31,10 +31,11 @@ def render_backtest_page() -> None:
                 "选择标的",
                 ["512690.SS", "510300.SS", "515180.SS", "512480.SS"],
                 index=0,
+                key="backtest_symbol"
             )
-            start_date = st.date_input("开始日期", value=datetime(2020, 1, 1))
-            end_date = st.date_input("结束日期", value=datetime(2024, 12, 31))
-            initial_cash = st.number_input("初始资金", value=100000, step=10000)
+            start_date = st.date_input("开始日期", value=datetime(2020, 1, 1), key="backtest_start_date")
+            end_date = st.date_input("结束日期", value=datetime(2024, 12, 31), key="backtest_end_date")
+            initial_cash = st.number_input("初始资金", value=100000, step=10000, key="backtest_initial_cash")
 
         with col2:
             st.subheader("📊 策略参数")
@@ -42,20 +43,22 @@ def render_backtest_page() -> None:
                 "策略类型",
                 ["SMA双均线", "多因子", "反趋势", "情绪增强"],
                 index=0,
+                key="backtest_strategy_type"
             )
-            short_window = st.slider("短期均线", 5, 30, 10)
-            long_window = st.slider("长期均线", 30, 250, 40)
-            st.checkbox("启用参数优化", value=False)
+            short_window = st.slider("短期均线", 5, 30, 10, key="backtest_short_window")
+            long_window = st.slider("长期均线", 30, 250, 40, key="backtest_long_window")
+            st.checkbox("启用参数优化", value=False, key="backtest_opt_params")
 
         with col3:
             st.subheader("🎯 高级选项")
-            fee_rate = st.number_input("手续费率", value=0.0005, format="%.4f")
-            max_drawdown_stop = st.slider("最大回撤止损", 0.0, 0.5, 0.15)
-            price_source = st.selectbox("价格数据源", ["finshare"], index=0)
+            fee_rate = st.number_input("手续费率", value=0.0005, format="%.4f", key="backtest_fee_rate")
+            max_drawdown_stop = st.slider("最大回撤止损", 0.0, 0.5, 0.15, key="backtest_max_dd")
+            price_source = st.selectbox("价格数据源", ["finshare"], index=0, key="backtest_price_source")
             disable_proxy = st.checkbox(
                 "禁用系统代理（遇到 ProxyError 时开启）",
                 value=False,
                 help="如果你本机/环境变量配置了代理但代理不可用，在线数据源会报 ProxyError。勾选后会临时忽略 HTTP(S)_PROXY。",
+                key="backtest_disable_proxy"
             )
             fetch_retries = st.number_input(
                 "数据源重试次数",
@@ -64,6 +67,7 @@ def render_backtest_page() -> None:
                 value=3,
                 step=1,
                 help="网络抖动/远端断开（RemoteDisconnected）时，提高重试次数可能恢复。",
+                key="backtest_fetch_retries"
             )
             retry_sleep_sec = st.number_input(
                 "重试间隔（秒）",
@@ -71,14 +75,16 @@ def render_backtest_page() -> None:
                 max_value=10.0,
                 value=1.5,
                 step=0.5,
+                key="backtest_retry_sleep"
             )
             uploaded_price_csv = st.file_uploader(
                 "离线价格CSV（可选，优先于在线数据源）",
                 type=["csv"],
                 help="CSV需包含 date(或datetime/time) + Open/High/Low/Close/Volume 列（大小写不敏感）。",
+                key="backtest_upload_csv"
             )
-            use_sentiment = st.checkbox("使用情绪过滤", value=False)
-            st.slider("情绪阈值", -1.0, 1.0, 0.1, disabled=not use_sentiment)
+            use_sentiment = st.checkbox("使用情绪过滤", value=False, key="backtest_use_sentiment")
+            st.slider("情绪阈值", -1.0, 1.0, 0.1, disabled=not use_sentiment, key="backtest_sentiment_threshold")
 
     if st.button("🚀 提交回测任务", type="primary", use_container_width=True):
         csv_path = None

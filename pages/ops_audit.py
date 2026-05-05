@@ -19,6 +19,7 @@ from services.ops_audit_service import (
     value_at_risk_analysis,
     beta_analysis,
 )
+from services.stock_picker_service import get_stock_name
 
 
 def _render_style() -> None:
@@ -199,11 +200,22 @@ def _render_section_header(title: str, icon: str = "📊") -> None:
 def _render_correlation_analysis() -> None:
     """Render correlation analysis panel."""
     _render_section_header("相关性分析", "📊")
+    symbol_options = [
+        ("512690.SS - 国泰中证证券公司ETF", "512690.SS"),
+        ("510300.SS - 华泰柏瑞沪深300ETF", "510300.SS"),
+        ("515180.SS - 易方达中证红利ETF", "515180.SS"),
+        ("512480.SS - 国联安中证半导体ETF", "512480.SS"),
+    ]
+    symbol_display = [s[0] for s in symbol_options]
+    symbol_map = {s[0]: s[1] for s in symbol_options}
+
     col1, col2 = st.columns(2)
     with col1:
-        symbol1 = st.selectbox("标的1", ["512690.SS", "510300.SS", "515180.SS", "512480.SS"], index=0, key="corr_sym1")
+        selected1 = st.selectbox("标的1", symbol_display, index=0, key="corr_sym1")
+        symbol1 = symbol_map[selected1]
     with col2:
-        symbol2 = st.selectbox("标的2", ["512690.SS", "510300.SS", "515180.SS", "512480.SS"], index=1, key="corr_sym2")
+        selected2 = st.selectbox("标的2", symbol_display, index=1, key="corr_sym2")
+        symbol2 = symbol_map[selected2]
 
     days = st.slider("分析周期(天)", 30, 252, 90, key="corr_days")
 
@@ -318,7 +330,17 @@ def _load_price_series_for_corr(symbols: list[str], start: str = "") -> dict[str
 def _render_volatility_analysis() -> None:
     """Render volatility analysis panel."""
     _render_section_header("波动率分析", "📉")
-    symbol = st.selectbox("选择标的", ["512690.SS", "510300.SS", "515180.SS", "512480.SS"], index=0, key="vol_sym")
+    symbol_options = [
+        ("512690.SS - 国泰中证证券公司ETF", "512690.SS"),
+        ("510300.SS - 华泰柏瑞沪深300ETF", "510300.SS"),
+        ("515180.SS - 易方达中证红利ETF", "515180.SS"),
+        ("512480.SS - 国联安中证半导体ETF", "512480.SS"),
+    ]
+    symbol_display = [s[0] for s in symbol_options]
+    symbol_map = {s[0]: s[1] for s in symbol_options}
+
+    selected = st.selectbox("选择标的", symbol_display, index=0, key="vol_sym")
+    symbol = symbol_map[selected]
     window = st.slider("波动窗口(日)", 5, 60, 20, key="vol_window")
     days = st.slider("分析周期(天)", 60, 365, 120, key="vol_days")
 
@@ -381,7 +403,17 @@ def _render_volatility_analysis() -> None:
 def _render_returns_distribution() -> None:
     """Render returns distribution panel."""
     _render_section_header("收益分布分析", "📈")
-    symbol = st.selectbox("选择标的", ["512690.SS", "510300.SS", "515180.SS", "512480.SS"], index=0, key="dist_sym")
+    symbol_options = [
+        ("512690.SS - 国泰中证证券公司ETF", "512690.SS"),
+        ("510300.SS - 华泰柏瑞沪深300ETF", "510300.SS"),
+        ("515180.SS - 易方达中证红利ETF", "515180.SS"),
+        ("512480.SS - 国联安中证半导体ETF", "512480.SS"),
+    ]
+    symbol_display = [s[0] for s in symbol_options]
+    symbol_map = {s[0]: s[1] for s in symbol_options}
+
+    selected = st.selectbox("选择标的", symbol_display, index=0, key="dist_sym")
+    symbol = symbol_map[selected]
     days = st.slider("分析周期(天)", 60, 1000, 252, key="dist_days")
 
     if st.button("计算分布", key="calc_dist"):
@@ -473,7 +505,17 @@ def _render_returns_distribution() -> None:
 def _render_sharpe_ratio_analysis() -> None:
     """Render Sharpe ratio analysis panel."""
     _render_section_header("夏普比率分析", "🏆")
-    symbol = st.selectbox("选择标的", ["512690.SS", "510300.SS", "515180.SS", "512480.SS"], index=0, key="sharpe_sym")
+    symbol_options = [
+        ("512690.SS - 国泰中证证券公司ETF", "512690.SS"),
+        ("510300.SS - 华泰柏瑞沪深300ETF", "510300.SS"),
+        ("515180.SS - 易方达中证红利ETF", "515180.SS"),
+        ("512480.SS - 国联安中证半导体ETF", "512480.SS"),
+    ]
+    symbol_display = [s[0] for s in symbol_options]
+    symbol_map = {s[0]: s[1] for s in symbol_options}
+
+    selected = st.selectbox("选择标的", symbol_display, index=0, key="sharpe_sym")
+    symbol = symbol_map[selected]
     days = st.slider("分析周期(天)", 60, 504, 252, key="sharpe_days")
     risk_free = st.slider("无风险利率(%)", 0.0, 5.0, 2.0, 0.1, key="sharpe_rf") / 100
 
@@ -520,7 +562,17 @@ def _render_sharpe_ratio_analysis() -> None:
 def _render_var_analysis() -> None:
     """Render Value at Risk analysis panel."""
     _render_section_header("风险价值(VaR)分析", "⚠️")
-    symbol = st.selectbox("选择标的", ["512690.SS", "510300.SS", "515180.SS", "512480.SS"], index=0, key="var_sym")
+    symbol_options = [
+        ("512690.SS - 国泰中证证券公司ETF", "512690.SS"),
+        ("510300.SS - 华泰柏瑞沪深300ETF", "510300.SS"),
+        ("515180.SS - 易方达中证红利ETF", "515180.SS"),
+        ("512480.SS - 国联安中证半导体ETF", "512480.SS"),
+    ]
+    symbol_display = [s[0] for s in symbol_options]
+    symbol_map = {s[0]: s[1] for s in symbol_options}
+
+    selected = st.selectbox("选择标的", symbol_display, index=0, key="var_sym")
+    symbol = symbol_map[selected]
     days = st.slider("分析周期(天)", 90, 504, 252, key="var_days")
 
     if st.button("计算风险价值", key="calc_var"):
@@ -561,8 +613,26 @@ def _render_var_analysis() -> None:
 def _render_beta_analysis() -> None:
     """Render beta analysis panel."""
     _render_section_header("贝塔分析", "📈")
-    symbol = st.selectbox("选择标的", ["512690.SS", "510300.SS", "515180.SS", "512480.SS"], index=0, key="beta_sym")
-    benchmark = st.selectbox("选择基准", ["510300.SS", "512690.SS", "515180.SS"], index=0, key="beta_bench")
+    symbol_options = [
+        ("512690.SS - 国泰中证证券公司ETF", "512690.SS"),
+        ("510300.SS - 华泰柏瑞沪深300ETF", "510300.SS"),
+        ("515180.SS - 易方达中证红利ETF", "515180.SS"),
+        ("512480.SS - 国联安中证半导体ETF", "512480.SS"),
+    ]
+    symbol_display = [s[0] for s in symbol_options]
+    symbol_map = {s[0]: s[1] for s in symbol_options}
+
+    selected = st.selectbox("选择标的", symbol_display, index=0, key="beta_sym")
+    symbol = symbol_map[selected]
+    benchmark_options = [
+        ("510300.SS - 华泰柏瑞沪深300ETF", "510300.SS"),
+        ("512690.SS - 国泰中证证券公司ETF", "512690.SS"),
+        ("515180.SS - 易方达中证红利ETF", "515180.SS"),
+    ]
+    benchmark_display = [b[0] for b in benchmark_options]
+    benchmark_map = {b[0]: b[1] for b in benchmark_options}
+    selected_bench = st.selectbox("选择基准", benchmark_display, index=0, key="beta_bench")
+    benchmark = benchmark_map[selected_bench]
     days = st.slider("分析周期(天)", 60, 504, 252, key="beta_days")
 
     if st.button("计算贝塔", key="calc_beta"):
@@ -606,7 +676,17 @@ def _render_beta_analysis() -> None:
 def _render_drawdown_analysis() -> None:
     """Render drawdown analysis panel."""
     _render_section_header("回撤分析", "☠️")
-    symbol = st.selectbox("选择标的", ["512690.SS", "510300.SS", "515180.SS", "512480.SS"], index=0, key="dd_sym")
+    symbol_options = [
+        ("512690.SS - 国泰中证证券公司ETF", "512690.SS"),
+        ("510300.SS - 华泰柏瑞沪深300ETF", "510300.SS"),
+        ("515180.SS - 易方达中证红利ETF", "515180.SS"),
+        ("512480.SS - 国联安中证半导体ETF", "512480.SS"),
+    ]
+    symbol_display = [s[0] for s in symbol_options]
+    symbol_map = {s[0]: s[1] for s in symbol_options}
+
+    selected = st.selectbox("选择标的", symbol_display, index=0, key="dd_sym")
+    symbol = symbol_map[selected]
     days = st.slider("分析周期(天)", 90, 730, 365, key="dd_days")
 
     if st.button("计算回撤", key="calc_dd"):

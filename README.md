@@ -9,9 +9,9 @@ cd quant_ai
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
-python run_backtest.py --symbol 510300.SS --start 2018-01-01 --end 2024-12-31 --price-source auto --report-output outputs/backtest_report.md
-python plot_equity.py --input outputs/equity_curve.csv --output outputs/equity_drawdown.png
-python grid_search.py --symbol 510300.SS --price-source auto --short-list 10,20,30 --long-list 60,100,150 \
+python scripts/run_backtest.py --symbol 510300.SS --start 2018-01-01 --end 2024-12-31 --price-source auto --report-output outputs/backtest_report.md
+python scripts/plot_equity.py --input outputs/equity_curve.csv --output outputs/equity_drawdown.png
+python scripts/grid_search.py --symbol 510300.SS --price-source auto --short-list 10,20,30 --long-list 60,100,150 \
   --train-objective sharpe_minus_turnover --turnover-penalty 0.5
 ```
 
@@ -23,9 +23,11 @@ python grid_search.py --symbol 510300.SS --price-source auto --short-list 10,20,
 - **每组风险控制：** `--max-drawdown-stop` 应用于每个分组的回测内（与 `run_backtest.py` 相同引擎）。
 - **全局OOS风险控制：** `--chained-drawdown-stop` 在所有OOS日期拼接后应用：一旦**累计**权益回撤超过阈值，剩余样本的收益设为零（转为持币观望）。
 - 默认步长 = `test-days`（非重叠OOS段）。仅在你知道原因时才使用 `--step-days`（重叠或跳过K线会改变解释）。
+-
 
+### 运行Walk-forward分析
 ```bash
-python walk_forward.py --symbol 510300.SS --start 2015-01-01 --end 2024-12-31 \
+python scripts/walk_forward.py --symbol 510300.SS --start 2015-01-01 --end 2024-12-31 \
   --price-source auto \
   --train-days 504 --test-days 63 \
   --short-list 10,20,30 --long-list 50,100,150 \
@@ -42,7 +44,7 @@ python walk_forward.py --symbol 510300.SS --start 2015-01-01 --end 2024-12-31 \
 绘制累计OOS曲线：
 
 ```bash
-python plot_equity.py --input outputs/walk_forward_oos_curve.csv \
+python scripts/plot_equity.py --input outputs/walk_forward_oos_curve.csv \
   --equity-column chained_equity --drawdown-column chained_drawdown \
   --output outputs/walk_forward_equity.png
 ```
@@ -50,13 +52,13 @@ python plot_equity.py --input outputs/walk_forward_oos_curve.csv \
 ## 风险控制
 
 ```bash
-python run_backtest.py --symbol 510300.SS --price-source auto --max-drawdown-stop 0.15
+python scripts/run_backtest.py --symbol 510300.SS --price-source auto --max-drawdown-stop 0.15
 ```
 
 ### Walk-forward + 情绪因子
 
 ```bash
-python walk_forward.py --symbol 510300.SS --start 2015-01-01 --end 2024-12-31 \
+python scripts/walk_forward.py --symbol 510300.SS --start 2015-01-01 --end 2024-12-31 \
   --price-source auto \
   --train-days 504 --test-days 63 \
   --sentiment-csv outputs/realtime_sentiment_daily.csv \
@@ -79,7 +81,7 @@ python walk_forward.py --symbol 510300.SS --start 2015-01-01 --end 2024-12-31 \
 启用情绪过滤：
 
 ```bash
-python run_backtest.py --symbol 510300.SS --price-source auto \
+python scripts/run_backtest.py --symbol 510300.SS --price-source auto \
   --sentiment-csv data/sentiment_510300.csv \
   --sentiment-window 5 --sentiment-threshold 0.0
 ```
@@ -97,13 +99,13 @@ set OPENAI_MODEL=gpt-4o-mini
 2) 获取最新新闻并生成每日情绪：
 
 ```bash
-python build_realtime_sentiment.py --query "沪深300 OR 510300 OR A股" --limit 80
+python scripts/build_realtime_sentiment.py --query "沪深300 OR 510300 OR A股" --limit 80
 ```
 
 3) 在回测中使用生成的情绪因子：
 
 ```bash
-python run_backtest.py --symbol 510300.SS --price-source auto \
+python scripts/run_backtest.py --symbol 510300.SS --price-source auto \
   --sentiment-csv outputs/realtime_sentiment_daily.csv \
   --sentiment-window 3 --sentiment-threshold 0.0
 ```
@@ -121,7 +123,7 @@ python run_backtest.py --symbol 510300.SS --price-source auto \
 ```bash
 cd quant_ai
 set OPENAI_API_KEY=your_api_key
-python scheduler.py --run-backtest \
+python scripts/scheduler.py --run-backtest \
   --symbol 510300.SS --price-source auto \
   --news-limit 80 --lookback-days 2 \
   --sentiment-csv outputs/realtime_sentiment_daily.csv \
@@ -131,7 +133,7 @@ python scheduler.py --run-backtest \
 循环模式（每隔 `--interval-sec` 秒运行一次；生产环境建议改为每天或收盘后运行）：
 
 ```bash
-python scheduler.py --loop --interval-sec 1800 \
+python scripts/scheduler.py --loop --interval-sec 1800 \
   --symbol 510300.SS --price-source auto \
   --news-limit 80 --lookback-days 2 \
   --sentiment-csv outputs/realtime_sentiment_daily.csv \

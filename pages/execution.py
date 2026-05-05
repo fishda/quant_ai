@@ -26,27 +26,28 @@ def render_execution_page() -> None:
         f"数据源: {meta['source']} | 参考标的: {meta['ref_symbol']} | "
         f"更新时间: {meta['updated_at']} | 延迟: {meta['latency_ms']}ms"
     )
-    mode = st.selectbox("交易模式", ["paper", "live"], index=0 if st.session_state.get("mode", "paper") == "paper" else 1)
-    strategy_type = st.selectbox("运行策略", ["sma", "rsi", "multifactor"], index=0)
-    test_mode = st.checkbox("测试模式（最小交易单位=1）", value=bool(st.session_state.get("test_mode", False)))
+    mode = st.selectbox("交易模式", ["paper", "live"], index=0 if st.session_state.get("mode", "paper") == "paper" else 1, key="execution_mode")
+    strategy_type = st.selectbox("运行策略", ["sma", "rsi", "multifactor"], index=0, key="execution_strategy_type")
+    test_mode = st.checkbox("测试模式（最小交易单位=1）", value=bool(st.session_state.get("test_mode", False)), key="execution_test_mode")
     market_data_mode_ui = st.selectbox(
         "行情模式",
         ["真实实时", "历史模拟"],
         index=0 if st.session_state.get("market_data_mode", "realtime") == "realtime" else 1,
+        key="execution_market_mode"
     )
     market_data_mode = "realtime" if market_data_mode_ui == "真实实时" else "historical_sim"
     sim_col1, sim_col2 = st.columns(2)
     with sim_col1:
-        sim_start = st.date_input("模拟开始日期", value=st.session_state.get("sim_start_date", date(2024, 1, 1)))
+        sim_start = st.date_input("模拟开始日期", value=st.session_state.get("sim_start_date", date(2024, 1, 1)), key="execution_sim_start")
     with sim_col2:
-        sim_end = st.date_input("模拟结束日期", value=st.session_state.get("sim_end_date", date(2024, 12, 31)))
+        sim_end = st.date_input("模拟结束日期", value=st.session_state.get("sim_end_date", date(2024, 12, 31)), key="execution_sim_end")
     st.session_state["mode"] = mode
     st.session_state["test_mode"] = test_mode
     st.session_state["market_data_mode"] = market_data_mode
     st.session_state["sim_start_date"] = sim_start
     st.session_state["sim_end_date"] = sim_end
-    risk_reason = st.text_input("操作原因（审计必填）", value="", help="启动/暂停/平仓会写入审计日志。")
-    confirm_phrase = st.text_input("高危口令确认", value="", type="password", help="输入 CONFIRM 才能执行高危动作")
+    risk_reason = st.text_input("操作原因（审计必填）", value="", help="启动/暂停/平仓会写入审计日志。", key="execution_risk_reason")
+    confirm_phrase = st.text_input("高危口令确认", value="", type="password", help="输入 CONFIRM 才能执行高危动作", key="execution_confirm_phrase")
     if mode == "live":
         st.error("🔴 当前为实盘模式（LIVE）- 所有委托将真实下单。")
     else:
