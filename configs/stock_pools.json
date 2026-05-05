@@ -1,0 +1,64 @@
+{
+  "pools": {
+    "沪深300": [
+      {"symbol": "510300.SS", "name": "华泰柏瑞沪深300ETF"},
+      {"symbol": "510330.SS", "name": "华夏沪深300ETF"},
+      {"symbol": "159919.SZ", "name": "嘉实沪深300ETF"},
+      {"symbol": "510360.SS", "name": "广发沪深300ETF"},
+      {"symbol": "510310.SS", "name": "易方达沪深300ETF"},
+      {"symbol": "515180.SS", "name": "易方达中证红利ETF"},
+      {"symbol": "159915.SZ", "name": "易方达创业板ETF"},
+      {"symbol": "512100.SS", "name": "华夏中证1000ETF"},
+      {"symbol": "512480.SS", "name": "国联安中证半导体ETF"}
+    ],
+    "中证500": [
+      {"symbol": "510500.SS", "name": "南方中证500ETF"},
+      {"symbol": "510510.SS", "name": "广发中证500ETF"},
+      {"symbol": "159922.SZ", "name": "嘉实中证500ETF"},
+      {"symbol": "510580.SS", "name": "平安中证500ETF"},
+      {"symbol": "512500.SS", "name": "华夏中证500ETF"},
+      {"symbol": "159935.SZ", "name": "南方中证500ETF"},
+      {"symbol": "510590.SS", "name": "天弘中证500ETF"},
+      {"symbol": "159937.SZ", "name": "华夏中证500ETF"}
+    ],
+    "创业板": [
+      {"symbol": "159915.SZ", "name": "易方达创业板ETF"},
+      {"symbol": "159952.SZ", "name": "易方达创业板ETF"},
+      {"symbol": "159956.SZ", "name": "平安创业板ETF"},
+      {"symbol": "159977.SZ", "name": "天弘创业板ETF"},
+      {"symbol": "512900.SS", "name": "华安中证500ETF"}
+    ],
+    "热门ETF": [
+      {"symbol": "512690.SS", "name": "国泰中证全指证券公司ETF"},
+      {"symbol": "510300.SS", "name": "华泰柏瑞沪深300ETF"},
+      {"symbol": "515180.SS", "name": "易方达中证红利ETF"},
+      {"symbol": "512480.SS", "name": "国联安中证半导体ETF"},
+      {"symbol": "513050.SS", "name": "易方达中证海外中国互联网50ETF"},
+      {"symbol": "159915.SZ", "name": "易方达创业板ETF"},
+      {"symbol": "512100.SS", "name": "华夏中证1000ETF"},
+      {"symbol": "510500.SS", "name": "南方中证500ETF"},
+      {"symbol": "518880.SS", "name": "国泰黄金ETF"},
+      {"symbol": "513100.SS", "name": "博时标普500ETF"}
+    ],
+    "用户自选": [
+      {"symbol": "000783.SZ", "name": "长江电力"},
+      {"symbol": "600221.SS", "name": "海南航空"},
+      {"symbol": "605299.SS", "name": "重庆银行"},
+      {"symbol": "002805.SZ", "name": "丰元股份"},
+      {"symbol": "600400.SS", "name": "红豆股份"},
+      {"symbol": "688598.SS", "name": "金博股份"},
+      {"symbol": "000710.SZ", "name": "贝达药业"},
+      {"symbol": "000901.SZ", "name": "航天科技"},
+      {"symbol": "600276.SS", "name": "恒瑞医药"},
+      {"symbol": "600203.SS", "name": "福日电子"},
+      {"symbol": "600192.SS", "name": "长城电工"},
+      {"symbol": "002664.SZ", "name": "信质电机"},
+      {"symbol": "300153.SZ", "name": "科泰电源"},
+      {"symbol": "600726.SS", "name": "华电能源"},
+      {"symbol": "002361.SZ", "name": "神剑股份"},
+      {"symbol": "600396.SS", "name": "金山股份"},
+      {"symbol": "300821.SZ", "name": "东岳硅材"},
+      {"symbol": "600519.SS", "name": "贵州茅台"}
+    ]
+  }
+}

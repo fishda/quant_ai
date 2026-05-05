@@ -6,6 +6,7 @@ import streamlit as st
 from pages.ai_decision import render_ai_decision_page
 from pages.backtest_lab import render_backtest_page
 from pages.dashboard import render_dashboard_page
+from pages._data_update_manager import render_data_update_manager_page
 from pages.execution import render_execution_page
 from pages.market_data import render_market_data_page
 from pages.money_management import render_money_management_page
@@ -14,6 +15,7 @@ from pages.portfolio import render_portfolio_page
 from pages.risk_center import render_risk_center_page
 from pages.risk_control import render_risk_control_page
 from pages.stock_picker import render_stock_picker_page
+from pages._stock_pool_manager import render_stock_pool_manager_page
 from pages.strategy_market import render_strategy_market_page
 from pages.strategy_wizard import render_strategy_wizard_page
 from pages.performance_analysis import render_performance_analysis_page
@@ -103,7 +105,7 @@ def _render_header() -> list:
             help="影响行情/风控/AI/总览页的默认自动刷新间隔。",
         )
         st.session_state["refresh_profile"] = refresh_profile
-    return st.tabs(["🏠 总览", "🎯 智能选股", "📚 战法超市", "🧙 向导", "📊 组合优化", "💰 资金管理", "🛡️ 风控引擎", "📊 绩效分析", "📈 行情质量", "🔍 研究回测", "🧠 AI决策", "⚖️ 风控中心", "🤖 执行交易", "🛠️ 系统审计"])
+    return st.tabs(["🏠 总览", "🎯 智能选股", "📚 战法超市", "🧙 向导", "📊 组合优化", "💰 资金管理", "🛡️ 风控引擎", "📊 绩效分析", "📈 行情质量", "🔍 研究回测", "🧠 AI决策", "⚖️ 风控中心", "🤖 执行交易", "🛠️ 系统审计", "📦 股票池管理", "🔄 数据更新"])
 
 
 def main() -> None:
@@ -141,6 +143,10 @@ def main() -> None:
         render_execution_page()
     with tabs[13]:
         render_ops_audit_page()
+    with tabs[14]:
+        render_stock_pool_manager_page()
+    with tabs[15]:
+        render_data_update_manager_page()
 
     st.markdown("---")
     st.markdown(

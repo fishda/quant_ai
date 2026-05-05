@@ -2,9 +2,97 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 from typing import Any
+import json
+import os
 import pandas as pd
 import numpy as np
 from src.data_fetch import get_price_data
+
+_CONFIG_PATH = "configs/stock_pools.json"
+
+# 默认股票池配置
+_DEFAULT_POOLS = {
+    "沪深300": [
+        {"symbol": "510300.SS", "name": "华泰柏瑞沪深300ETF"},
+        {"symbol": "510330.SS", "name": "华夏沪深300ETF"},
+        {"symbol": "159919.SZ", "name": "嘉实沪深300ETF"},
+        {"symbol": "510360.SS", "name": "广发沪深300ETF"},
+        {"symbol": "510310.SS", "name": "易方达沪深300ETF"},
+        {"symbol": "515180.SS", "name": "易方达中证红利ETF"},
+        {"symbol": "159915.SZ", "name": "易方达创业板ETF"},
+        {"symbol": "512100.SS", "name": "华夏中证1000ETF"},
+        {"symbol": "512480.SS", "name": "国联安中证半导体ETF"}
+    ],
+    "中证500": [
+        {"symbol": "510500.SS", "name": "南方中证500ETF"},
+        {"symbol": "510510.SS", "name": "广发中证500ETF"},
+        {"symbol": "159922.SZ", "name": "嘉实中证500ETF"},
+        {"symbol": "510580.SS", "name": "平安中证500ETF"},
+        {"symbol": "512500.SS", "name": "华夏中证500ETF"},
+        {"symbol": "159935.SZ", "name": "南方中证500ETF"},
+        {"symbol": "510590.SS", "name": "天弘中证500ETF"},
+        {"symbol": "159937.SZ", "name": "华夏中证500ETF"}
+    ],
+    "创业板": [
+        {"symbol": "159915.SZ", "name": "易方达创业板ETF"},
+        {"symbol": "159952.SZ", "name": "易方达创业板ETF"},
+        {"symbol": "159956.SZ", "name": "平安创业板ETF"},
+        {"symbol": "159977.SZ", "name": "天弘创业板ETF"},
+        {"symbol": "512900.SS", "name": "华安中证500ETF"}
+    ],
+    "热门ETF": [
+        {"symbol": "512690.SS", "name": "国泰中证全指证券公司ETF"},
+        {"symbol": "510300.SS", "name": "华泰柏瑞沪深300ETF"},
+        {"symbol": "515180.SS", "name": "易方达中证红利ETF"},
+        {"symbol": "512480.SS", "name": "国联安中证半导体ETF"},
+        {"symbol": "513050.SS", "name": "易方达中证海外中国互联网50ETF"},
+        {"symbol": "159915.SZ", "name": "易方达创业板ETF"},
+        {"symbol": "512100.SS", "name": "华夏中证1000ETF"},
+        {"symbol": "510500.SS", "name": "南方中证500ETF"},
+        {"symbol": "518880.SS", "name": "国泰黄金ETF"},
+        {"symbol": "513100.SS", "name": "博时标普500ETF"}
+    ],
+    "用户自选": [
+        {"symbol": "000783.SZ", "name": "长江电力"},
+        {"symbol": "600221.SS", "name": "海南航空"},
+        {"symbol": "605299.SS", "name": "重庆银行"},
+        {"symbol": "002805.SZ", "name": "丰元股份"},
+        {"symbol": "600400.SS", "name": "红豆股份"},
+        {"symbol": "688598.SS", "name": "金博股份"},
+        {"symbol": "000710.SZ", "name": "贝达药业"},
+        {"symbol": "000901.SZ", "name": "航天科技"},
+        {"symbol": "600276.SS", "name": "恒瑞医药"},
+        {"symbol": "600203.SS", "name": "福日电子"},
+        {"symbol": "600192.SS", "name": "长城电工"},
+        {"symbol": "002664.SZ", "name": "信质电机"},
+        {"symbol": "300153.SZ", "name": "科泰电源"},
+        {"symbol": "600726.SS", "name": "华电能源"},
+        {"symbol": "002361.SZ", "name": "神剑股份"},
+        {"symbol": "600396.SS", "name": "金山股份"},
+        {"symbol": "300821.SZ", "name": "东岳硅材"},
+        {"symbol": "600519.SS", "name": "贵州茅台"}
+    ]
+}
+
+
+def _load_pools() -> dict:
+    """从配置文件加载股票池"""
+    if os.path.exists(_CONFIG_PATH):
+        try:
+            with open(_CONFIG_PATH, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                return data.get("pools", _DEFAULT_POOLS)
+        except Exception:
+            return _DEFAULT_POOLS
+    return _DEFAULT_POOLS
+
+
+def _save_pools(pools: dict) -> None:
+    """保存股票池到配置文件"""
+    os.makedirs(os.path.dirname(_CONFIG_PATH), exist_ok=True)
+    with open(_CONFIG_PATH, "w", encoding="utf-8") as f:
+        json.dump({"pools": pools}, f, ensure_ascii=False, indent=2)
+
 
 def _get_price_data_with_fallback(symbol: str, start: str, end: str) -> pd.DataFrame | None:
     """获取价格数据，支持多数据源降级"""
@@ -27,79 +115,14 @@ def _get_price_data_with_fallback(symbol: str, start: str, end: str) -> pd.DataF
     return None
 
 
-# 股票代码到名称的映射
-_STOCK_NAME_MAP = {
-    "000783.SZ": "长江电力",
-    "600221.SS": "海南航空",
-    "605299.SS": "重庆银行",
-    "002805.SZ": "丰元股份",
-    "600400.SS": "红豆股份",
-    "688598.SS": "金博股份",
-    "000710.SZ": "贝达药业",
-    "000901.SZ": "航天科技",
-    "600276.SS": "恒瑞医药",
-    "600203.SS": "福日电子",
-    "600192.SS": "长城电工",
-    "002664.SZ": "信质电机",
-    "300153.SZ": "科泰电源",
-    "600726.SS": "华电能源",
-    "002361.SZ": "神剑股份",
-    "600396.SS": "金山股份",
-    "300821.SZ": "东岳硅材",
-    "600519.SS": "贵州茅台",
-    "510300.SS": "华泰柏瑞沪深300ETF",
-    "510330.SS": "华夏沪深300ETF",
-    "159919.SZ": "嘉实沪深300ETF",
-    "510360.SS": "广发沪深300ETF",
-    "510310.SS": "易方达沪深300ETF",
-    "515180.SS": "易方达中证红利ETF",
-    "512690.SS": "国泰中证全指证券公司ETF",
-    "512480.SS": "国联安中证半导体ETF",
-    "513050.SS": "易方达中证海外中国互联网50ETF",
-    "512100.SS": "华夏中证1000ETF",
-    "518880.SS": "国泰黄金ETF",
-    "513100.SS": "博时标普500ETF",
-    "510500.SS": "南方中证500ETF",
-    "510510.SS": "广发中证500ETF",
-    "159922.SZ": "嘉实中证500ETF",
-    "510580.SS": "平安中证500ETF",
-    "512500.SS": "华夏中证500ETF",
-    "159952.SZ": "易方达创业板ETF",
-    "159956.SZ": "平安创业板ETF",
-    "159977.SZ": "天弘创业板ETF",
-    "512900.SS": "华安中证500ETF",
-}
-
-# 预设股票池
-_STOCK_POOLS = {
-    "沪深300": [
-        "510300.SS", "510330.SS", "159919.SZ", "510360.SS", "510310.SS",
-        "515180.SS", "159915.SZ", "512100.SS", "159915.SZ", "512480.SS"
-    ],
-    "中证500": [
-        "510500.SS", "510510.SS", "159922.SZ", "510580.SS", "512500.SS",
-        "159935.SZ", "510590.SS", "159937.SZ"
-    ],
-    "创业板": [
-        "159915.SZ", "159952.SZ", "159956.SZ", "159977.SZ", "159915.SZ",
-        "512900.SS", "159915.SZ"
-    ],
-    "热门ETF": [
-        "512690.SS", "510300.SS", "515180.SS", "512480.SS", "513050.SS",
-        "159915.SZ", "512100.SS", "510500.SS", "518880.SS", "513100.SS"
-    ],
-    "用户自选": [
-        "000783.SZ", "600221.SS", "605299.SS", "002805.SZ", "600400.SS",
-        "688598.SS", "000710.SZ", "000901.SZ", "600276.SS", "600203.SS",
-        "600192.SS", "002664.SZ", "300153.SZ", "600726.SS", "002361.SZ",
-        "600396.SS", "300821.SZ", "600519.SS"
-    ]
-}
-
-
 def get_stock_name(symbol: str) -> str:
     """获取股票名称"""
-    return _STOCK_NAME_MAP.get(symbol, symbol)
+    pools = _load_pools()
+    for pool_name, stocks in pools.items():
+        for stock in stocks:
+            if stock["symbol"] == symbol:
+                return stock["name"]
+    return symbol
 
 
 def get_stock_name_with_code(symbol: str) -> str:
@@ -110,7 +133,8 @@ def get_stock_name_with_code(symbol: str) -> str:
 
 def get_available_pools() -> list[str]:
     """获取可用股票池列表"""
-    return list(_STOCK_POOLS.keys())
+    pools = _load_pools()
+    return list(pools.keys())
 
 
 def get_pool_symbols(pool_name: str, custom_symbols: str = "") -> list[str]:
@@ -118,7 +142,135 @@ def get_pool_symbols(pool_name: str, custom_symbols: str = "") -> list[str]:
     if pool_name == "自定义":
         symbols = [s.strip() for s in custom_symbols.split(",") if s.strip()]
         return symbols
-    return _STOCK_POOLS.get(pool_name, [])
+    pools = _load_pools()
+    if pool_name in pools:
+        return [stock["symbol"] for stock in pools[pool_name]]
+    return []
+
+
+def get_pool_stocks(pool_name: str) -> list[dict]:
+    """获取股票池的完整股票信息（包含名称）"""
+    pools = _load_pools()
+    return pools.get(pool_name, [])
+
+
+def add_stock_to_pool(pool_name: str, symbol: str, name: str = "") -> bool:
+    """
+    向股票池添加股票
+    
+    Args:
+        pool_name: 股票池名称
+        symbol: 股票代码（如 000001.SZ）
+        name: 股票名称（可选）
+    
+    Returns:
+        是否添加成功
+    """
+    pools = _load_pools()
+    
+    if pool_name not in pools:
+        return False
+    
+    # 检查是否已存在
+    for stock in pools[pool_name]:
+        if stock["symbol"] == symbol:
+            return False
+    
+    pools[pool_name].append({"symbol": symbol, "name": name if name else symbol})
+    _save_pools(pools)
+    return True
+
+
+def remove_stock_from_pool(pool_name: str, symbol: str) -> bool:
+    """
+    从股票池删除股票
+    
+    Args:
+        pool_name: 股票池名称
+        symbol: 股票代码
+    
+    Returns:
+        是否删除成功
+    """
+    pools = _load_pools()
+    
+    if pool_name not in pools:
+        return False
+    
+    original_count = len(pools[pool_name])
+    pools[pool_name] = [stock for stock in pools[pool_name] if stock["symbol"] != symbol]
+    
+    if len(pools[pool_name]) < original_count:
+        _save_pools(pools)
+        return True
+    
+    return False
+
+
+def update_stock_name(pool_name: str, symbol: str, new_name: str) -> bool:
+    """
+    更新股票名称
+    
+    Args:
+        pool_name: 股票池名称
+        symbol: 股票代码
+        new_name: 新名称
+    
+    Returns:
+        是否更新成功
+    """
+    pools = _load_pools()
+    
+    if pool_name not in pools:
+        return False
+    
+    for stock in pools[pool_name]:
+        if stock["symbol"] == symbol:
+            stock["name"] = new_name
+            _save_pools(pools)
+            return True
+    
+    return False
+
+
+def create_new_pool(pool_name: str) -> bool:
+    """
+    创建新股票池
+    
+    Args:
+        pool_name: 新股票池名称
+    
+    Returns:
+        是否创建成功
+    """
+    pools = _load_pools()
+    
+    if pool_name in pools:
+        return False
+    
+    pools[pool_name] = []
+    _save_pools(pools)
+    return True
+
+
+def delete_pool(pool_name: str) -> bool:
+    """
+    删除股票池
+    
+    Args:
+        pool_name: 股票池名称
+    
+    Returns:
+        是否删除成功
+    """
+    pools = _load_pools()
+    
+    if pool_name not in pools:
+        return False
+    
+    del pools[pool_name]
+    _save_pools(pools)
+    return True
 
 
 def calculate_technical_indicators(df: pd.DataFrame) -> dict[str, Any]:
@@ -264,34 +416,46 @@ def calculate_momentum_score(indicators: dict[str, Any]) -> tuple[int, list[str]
     score = 0
     reasons = []
 
-    if indicators.get("ma5") > indicators.get("ma10") > indicators.get("ma20"):
-        score += 20
-        reasons.append("均线多头排列(5>10>20)")
+    ma5 = indicators.get("ma5")
+    ma10 = indicators.get("ma10")
+    ma20 = indicators.get("ma20")
+    if ma5 is not None and ma10 is not None and ma20 is not None:
+        if not (pd.isna(ma5) or pd.isna(ma10) or pd.isna(ma20)):
+            if ma5 > ma10 > ma20:
+                score += 20
+                reasons.append("均线多头排列(5>10>20)")
 
-    if indicators.get("momentum_20d", 0) > 0:
+    momentum_20d = indicators.get("momentum_20d", 0)
+    if momentum_20d is not None and not pd.isna(momentum_20d) and momentum_20d > 0:
         score += 20
         reasons.append("20日动量为正")
 
-    if indicators.get("macd_hist", 0) > 0:
+    macd_hist = indicators.get("macd_hist", 0)
+    if macd_hist is not None and not pd.isna(macd_hist) and macd_hist > 0:
         score += 10
         reasons.append("MACD柱正值")
 
     dif_now = indicators.get("dif", 0)
     dif_prev = indicators.get("dif_prev", 0)
-    if dif_now > 0 and dif_prev <= 0:
-        score += 15
-        reasons.append("MACD黄金交叉")
+    if dif_now is not None and dif_prev is not None:
+        if not (pd.isna(dif_now) or pd.isna(dif_prev)):
+            if dif_now > 0 and dif_prev <= 0:
+                score += 15
+                reasons.append("MACD黄金交叉")
 
     rsi = indicators.get("rsi", 50)
-    if 40 <= rsi <= 70:
-        score += 10
-        reasons.append("RSI处于适中区间(40-70)")
+    if rsi is not None and not pd.isna(rsi):
+        if 40 <= rsi <= 70:
+            score += 10
+            reasons.append("RSI处于适中区间(40-70)")
 
-    if indicators.get("rsi_slope", 0) > 0:
+    rsi_slope = indicators.get("rsi_slope", 0)
+    if rsi_slope is not None and not pd.isna(rsi_slope) and rsi_slope > 0:
         score += 10
         reasons.append("RSI斜率为正(走强中)")
 
-    if indicators.get("vol_ratio", 0) > 1.0:
+    vol_ratio = indicators.get("vol_ratio", 0)
+    if vol_ratio is not None and not pd.isna(vol_ratio) and vol_ratio > 1.0:
         score += 15
         reasons.append("量比>1.0(资金关注)")
 
@@ -314,23 +478,32 @@ def calculate_5day_up_probability(df: pd.DataFrame, indicators: dict[str, Any]) 
 
     rsi = indicators.get("rsi", 50)
     macd_hist = indicators.get("macd_hist", 0)
-    ma5_above_ma20 = indicators.get("ma5", 0) > indicators.get("ma20", 0)
+    ma5 = indicators.get("ma5", 0)
+    ma20 = indicators.get("ma20", 0)
+    
+    ma5_above_ma20 = False
+    if ma5 is not None and ma20 is not None:
+        if not (pd.isna(ma5) or pd.isna(ma20)):
+            ma5_above_ma20 = ma5 > ma20
+    
     vol_ratio = indicators.get("vol_ratio", 1)
+    rsi_slope = indicators.get("rsi_slope", 0)
 
     base_return = 0.0
     base_prob = 50.0
 
-    if rsi < 30:
-        base_return += 0.5
-        base_prob += 10
-    elif 30 <= rsi < 50:
-        base_return += 0.3
-        base_prob += 5
-    elif 50 <= rsi <= 70:
-        base_return += 0.2
-        base_prob += 5
+    if rsi is not None and not pd.isna(rsi):
+        if rsi < 30:
+            base_return += 0.5
+            base_prob += 10
+        elif 30 <= rsi < 50:
+            base_return += 0.3
+            base_prob += 5
+        elif 50 <= rsi <= 70:
+            base_return += 0.2
+            base_prob += 5
 
-    if macd_hist > 0:
+    if macd_hist is not None and not pd.isna(macd_hist) and macd_hist > 0:
         base_return += 0.3
         base_prob += 10
 
@@ -338,14 +511,15 @@ def calculate_5day_up_probability(df: pd.DataFrame, indicators: dict[str, Any]) 
         base_return += 0.2
         base_prob += 5
 
-    if vol_ratio > 1.5:
-        base_return += 0.4
-        base_prob += 10
-    elif vol_ratio > 1.0:
-        base_return += 0.2
-        base_prob += 5
+    if vol_ratio is not None and not pd.isna(vol_ratio):
+        if vol_ratio > 1.5:
+            base_return += 0.4
+            base_prob += 10
+        elif vol_ratio > 1.0:
+            base_return += 0.2
+            base_prob += 5
 
-    if indicators.get("rsi_slope", 0) > 0:
+    if rsi_slope is not None and not pd.isna(rsi_slope) and rsi_slope > 0:
         base_return += 0.2
         base_prob += 5
 
@@ -465,6 +639,7 @@ def screen_momentum_stocks(
 
             result = {
                 "标的": symbol,
+                "股票名称": get_stock_name(symbol),
                 "动量评分": score,
                 "5日预测涨幅": f"{predicted_return:.2f}%",
                 "上涨概率": f"{up_prob:.0f}%",
@@ -572,6 +747,7 @@ def screen_stocks(
 
             result = {
                 "标的": symbol,
+                "股票名称": get_stock_name(symbol),
                 "最新价": indicators["current_price"],
                 "涨跌幅": indicators["change_pct"],
                 "MA5": indicators["ma5"],
