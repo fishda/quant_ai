@@ -41,7 +41,9 @@ class TestRunBacktest:
         assert "equity" in result.columns
         assert "strategy_ret" in result.columns
         assert len(result) == len(close)
-        assert result["equity"].iloc[-1] > result["equity"].iloc[0]
+        # 满仓时应与买入持有收益一致（无换仓手续费）
+        bh_equity = buy_and_hold_equity(close, initial_cash=100000.0)
+        assert abs(result["equity"].iloc[-1] - bh_equity.iloc[-1]) < 1.0
 
     def test_backtest_empty_position(self):
         """空仓时收益应为0"""

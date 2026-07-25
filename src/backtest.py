@@ -146,6 +146,19 @@ def summarize_metrics(bt: pd.DataFrame, trading_days: int = 252) -> dict[str, fl
     strategy_ret = bt["strategy_ret"].dropna()
     equity = bt["equity"].dropna()
 
+    if len(equity) == 0:
+        return {
+            "total_return": 0.0,
+            "annual_return": 0.0,
+            "annual_vol": 0.0,
+            "sharpe": 0.0,
+            "calmar": 0.0,
+            "max_drawdown": 0.0,
+            "max_drawdown_duration": 0.0,
+            "win_rate": 0.0,
+            "mean_turnover": mean_daily_turnover(bt),
+        }
+
     total_return = equity.iloc[-1] / equity.iloc[0] - 1.0
     years = max(len(strategy_ret) / trading_days, 1e-9)
     annual_return = (1.0 + total_return) ** (1.0 / years) - 1.0
