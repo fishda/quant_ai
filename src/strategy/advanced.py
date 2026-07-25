@@ -18,7 +18,7 @@ def _vectorized_position_from_signals(
     exit_signal: pd.Series,
     index,
 ) -> pd.Series:
-    """Convert entry/exit signals to position series using vectorized operations.
+    """Convert entry/exit signals to position series.
 
     Args:
         entry_signal: Boolean series, True when should enter long
@@ -28,14 +28,28 @@ def _vectorized_position_from_signals(
     Returns:
         Position series (0 or 1), aligned to index
     """
-    entry = entry_signal.astype(int)
-    exit_sig = exit_signal.astype(int)
-    signal = entry - exit_sig
-    position = signal.cumsum()
-    position = position.clip(lower=0)
-    position = position.where(position > 0, 0).astype(int)
-    position.index = index
-    return position
+    target_index = pd.Index(index)
+    n = len(target_index)
+
+    if len(entry_signal) == n and not entry_signal.index.equals(target_index):
+        entry = pd.Series(entry_signal.to_numpy(), index=target_index).astype(bool)
+        exit_sig = pd.Series(exit_signal.to_numpy(), index=target_index).astype(bool)
+    else:
+        entry = entry_signal.reindex(target_index, fill_value=False).astype(bool)
+        exit_sig = exit_signal.reindex(target_index, fill_value=False).astype(bool)
+
+    position_values: list[int] = []
+    in_position = 0
+    prev_entry = False
+    for enter, exit_now in zip(entry, exit_sig):
+        if exit_now:
+            in_position = 0
+        elif enter and not prev_entry:
+            in_position = 1
+        prev_entry = bool(enter)
+        position_values.append(in_position)
+
+    return pd.Series(position_values, index=target_index, dtype=int)
 
 
 class TurtleTradingStrategy(BaseStrategy):

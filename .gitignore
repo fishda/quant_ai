@@ -77,9 +77,9 @@ audit_events.jsonl
 .DS_Store
 .idea/
 
-# 测试文件（已在 tests/ 目录）
-test_*.py
-*_test.py
+# 根目录临时测试脚本（tests/ 目录下的正式测试不受影响）
+/test_*.py
+/*_test.py
 
 # Demo 和示例文件（已清理）
 demo_*.py

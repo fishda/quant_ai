@@ -112,10 +112,11 @@ class TestTurtleStrategy:
         params = {"entry_period": 20, "exit_period": 10, "atr_period": 14}
 
         result = strategy.generate_signals(df, params)
+        signals = result.signals
 
-        assert "position" in result.columns
-        assert len(result) == len(df)
-        assert result["position"].dtype in [np.int32, np.int64, int]
+        assert "position" in signals.columns
+        assert len(signals) == len(df)
+        assert signals["position"].dtype in [np.int32, np.int64, int]
 
     def test_turtle_position_bounds(self):
         """仓位应在 0-1 之间"""
@@ -124,9 +125,10 @@ class TestTurtleStrategy:
         params = {"entry_period": 20, "exit_period": 10, "atr_period": 14}
 
         result = strategy.generate_signals(df, params)
+        signals = result.signals
 
-        assert result["position"].min() >= 0
-        assert result["position"].max() <= 1
+        assert signals["position"].min() >= 0
+        assert signals["position"].max() <= 1
 
 
 class TestDonchianStrategy:
@@ -139,9 +141,10 @@ class TestDonchianStrategy:
         params = {"channel_period": 20, "exit_period": 10}
 
         result = strategy.generate_signals(df, params)
+        signals = result.signals
 
-        assert "position" in result.columns
-        assert len(result) == len(df)
+        assert "position" in signals.columns
+        assert len(signals) == len(df)
 
 
 class TestRSIDivergenceStrategy:
@@ -159,9 +162,10 @@ class TestRSIDivergenceStrategy:
         }
 
         result = strategy.generate_signals(df, params)
+        signals = result.signals
 
-        assert "position" in result.columns
-        assert "rsi" in result.columns
+        assert "position" in signals.columns
+        assert "rsi" in signals.columns
 
 
 class TestTrueRange:
